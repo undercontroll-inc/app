@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { Image, StyleSheet, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { StatusBar } from "expo-status-bar";
@@ -7,6 +7,9 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { AuthProvider, useAuth } from "../contexts/AuthContext";
 import { persistOptions, queryClient, subscribeAppFocus } from "../providers/queryClient";
+import { setHttpFailureReporter } from "../providers/api";
+import { reportHttpFailure, screenTemplate } from "../services/TicketService";
+import TicketErrorBoundary from "../components/TicketErrorBoundary";
 
 enableLegacyHeaderAppearance();
 
@@ -31,6 +34,12 @@ function RootNavigator() {
   const [splashVisible, setSplashVisible] = useState(true);
   const segments = useSegments();
   const router = useRouter();
+  const screen = screenTemplate(segments.join("/"));
+  useLayoutEffect(() => {
+    if (!isAuthenticated || __DEV__) return;
+    setHttpFailureReporter((failure) => reportHttpFailure(failure, screen));
+    return () => setHttpFailureReporter(null);
+  }, [screen, isAuthenticated]);
 
   useEffect(() => {
     const timeout = setTimeout(() => setSplashVisible(false), 1200);
@@ -39,10 +48,10 @@ function RootNavigator() {
 
   useEffect(() => {
     if (loading || splashVisible) return;
-    const inTabs = segments[0] === "(tabs)";
-    if (isAuthenticated && !inTabs) {
+    const protectedRoute = segments[0] === "(tabs)" || segments[0] === "report-problem";
+    if (isAuthenticated && !protectedRoute) {
       router.replace("/orders");
-    } else if (!isAuthenticated && inTabs) {
+    } else if (!isAuthenticated && protectedRoute) {
       router.replace("/");
     }
   }, [loading, splashVisible, isAuthenticated, segments, router]);
@@ -59,7 +68,19 @@ function RootNavigator() {
   return (
     <>
       <StatusBar style="light" />
-      <Stack screenOptions={{ headerShown: false }} />
+      <TicketErrorBoundary key={isAuthenticated ? "account" : "guest"} screen={screen}>
+        <Stack initialRouteName="index" screenOptions={{ headerShown: false }}>
+          <Stack.Screen
+            name="report-problem"
+            options={{
+              presentation: "modal",
+              headerShown: true,
+              headerStyle: { backgroundColor: "#061d2d" },
+              headerTintColor: "white",
+            }}
+          />
+        </Stack>
+      </TicketErrorBoundary>
     </>
   );
 }

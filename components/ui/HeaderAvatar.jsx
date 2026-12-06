@@ -1,11 +1,13 @@
 import { Pressable, StyleSheet } from "react-native";
-import { router } from "expo-router";
+import { router, useSegments } from "expo-router";
 import Avatar from "./Avatar";
 import { ActionMenuSheet, useActionMenu } from "../ActionMenu";
 import { useAuth } from "../../contexts/AuthContext";
+import { openPushSettings } from "../../hooks/usePushNotifications";
 
 export default function HeaderAvatar() {
   const { user, logout } = useAuth();
+  const segments = useSegments();
   const menu = useActionMenu();
   const displayName = user?.name || "Admin";
 
@@ -14,6 +16,11 @@ export default function HeaderAvatar() {
       title: displayName,
       message: user?.email || "Sua conta",
       options: [
+        { label: "Avisos de orçamento", onPress: () => openPushSettings(user?.id) },
+        {
+          label: "Relatar um problema",
+          onPress: () => router.push({ pathname: "/report-problem", params: { from: segments.join("/") } }),
+        },
         {
           label: "Sair da conta",
           destructive: true,

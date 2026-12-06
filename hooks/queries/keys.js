@@ -5,6 +5,7 @@ export const queryKeys = {
     infinite: () => ["orders", "infinite"],
     detail: (orderId) => ["orders", "detail", String(orderId)],
     demands: (orderId) => ["orders", "demands", String(orderId)],
+    photos: (orderId) => ["orders", "photos", String(orderId)],
   },
   customers: {
     all: ["customers"],

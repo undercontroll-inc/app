@@ -10,8 +10,8 @@
       "supportsTablet": true,
       "infoPlist": {
         "NSMicrophoneUsageDescription": "A Pelluci usa o microfone para transcrever observações da ordem de serviço.",
-        "NSCameraUsageDescription": "A Pelluci usa a câmera para fotografar notas fiscais e importar os itens para o estoque.",
-        "NSPhotoLibraryUsageDescription": "A Pelluci acessa suas fotos para importar notas fiscais para o estoque."
+        "NSCameraUsageDescription": "A Pelluci usa a câmera para fotografar aparelhos, ler etiquetas com QR e notas fiscais.",
+        "NSPhotoLibraryUsageDescription": "A Pelluci acessa suas fotos para anexar imagens de aparelhos e notas fiscais."
       }
     },
     "android": {
@@ -53,13 +53,29 @@
       [
         "expo-image-picker",
         {
-          "cameraPermission": "A Pelluci usa a câmera para fotografar notas fiscais e importar os itens para o estoque.",
-          "photosPermission": "A Pelluci acessa suas fotos para importar notas fiscais para o estoque.",
+          "cameraPermission": "A Pelluci usa a câmera para fotografar aparelhos, etiquetas e notas fiscais.",
+          "photosPermission": "A Pelluci acessa suas fotos para anexar imagens de aparelhos e notas fiscais.",
           "microphonePermission": false
         }
       ],
       "expo-document-picker",
-      "expo-status-bar"
+      "expo-status-bar",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "A Pelluci usa a câmera para fotografar aparelhos e ler o QR das etiquetas.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#ef7f19",
+          "defaultChannel": "orders"
+        }
+      ],
+      "expo-sharing"
     ]
   }
 }

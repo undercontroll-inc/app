@@ -3,12 +3,14 @@ import { StyleSheet, View } from "react-native";
 import BottomNav from "../../components/BottomNav";
 import { colors } from "../../theme";
 import { TabBarVisibilityProvider, useTabBarVisibility } from "../../contexts/TabBarVisibilityContext";
+import usePushNotifications from "../../hooks/usePushNotifications";
 
 export const unstable_settings = {
   initialRouteName: "orders",
 };
 
 function TabsLayoutInner() {
+  usePushNotifications();
   const pathname = usePathname();
   const { hidden } = useTabBarVisibility();
   const hideNav =

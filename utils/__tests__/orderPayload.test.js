@@ -43,24 +43,23 @@ describe("order payloads", () => {
       deadline: "09/09/2026",
       customerDescription: "Não gela",
       technicalDescription: "Compressor",
-      status: "PENDING",
       returnGuarantee: true,
       fabricGuarantee: false,
     });
   });
 
-  it("builds UpdateOrderRequest with volt/series and only the fields the API accepts", () => {
+  it("builds UpdateOrderRequest with voltage/serial and only the fields the API accepts", () => {
     const payload = buildUpdateOrderPayload(form);
     expect(payload).toEqual({
-      status: "IN_ANALYSIS",
       appliances: [
-        { id: 5, type: "Geladeira", brand: "Consul", model: "CRM56", volt: "220V", series: "S1", laborValue: 180.5 },
+        { id: 5, type: "Geladeira", brand: "Consul", model: "CRM56", voltage: "220V", serial: "S1", laborValue: 180.5 },
       ],
       parts: [{ componentId: 10, quantity: 2 }],
       customerDescription: "Não gela",
       technicalDescription: "Compressor",
     });
     expect(payload).not.toHaveProperty("discount");
+    expect(payload).not.toHaveProperty("status");
     expect(payload).not.toHaveProperty("receivedAt");
   });
 
@@ -74,8 +73,9 @@ describe("order payloads", () => {
       technicalDescription: "b",
     };
     expect(buildUpdateOrderPayload(orderToForm(order, [{ componentId: 11, quantity: 3 }]))).toEqual({
-      status: "COMPLETED",
-      appliances: [{ id: 1, type: "Micro-ondas", brand: "LG", model: "M1", volt: "127V", series: "X", laborValue: 90 }],
+      appliances: [
+        { id: 1, type: "Micro-ondas", brand: "LG", model: "M1", voltage: "127V", serial: "X", laborValue: 90 },
+      ],
       parts: [{ componentId: 11, quantity: 3 }],
       customerDescription: "a",
       technicalDescription: "b",

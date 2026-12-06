@@ -22,11 +22,13 @@ describe("orders utils", () => {
       user: { name: "Maria", lastName: "Silva" },
       appliances: [{ type: "Geladeira", brand: "Consul", model: "CRM56" }],
     });
-    expect(card).toEqual({
+    expect(card).toMatchObject({
       id: "7",
       client: "Maria Silva",
       device: "Geladeira Consul CRM56",
-      status: "Em análise",
+      statusCode: "RECEIVED",
+      status: "Em avaliação",
+      hint: "Próximo passo: enviar orçamento",
       date: "02/09/2026",
     });
   });

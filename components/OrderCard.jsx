@@ -5,19 +5,27 @@ import Icon from "./ui/Icon";
 import StatusBadge from "./ui/StatusBadge";
 import SwipeRow from "./ui/SwipeRow";
 import Text from "./ui/Text";
-import { getStatusColors, isOrderCompleted } from "../utils/orders";
+import { getStatusColors, nextActions } from "../utils/orders";
 import { colors } from "../theme";
 
-function OrderCard({ order, onPress, onLongPress, onToggleStatus, onDelete }) {
-  const status = getStatusColors(order.status);
-  const completed = isOrderCompleted(order.status);
+const SWIPE_LABELS = {
+  sendBudget: "Orçamento",
+  resendBudget: "Reenviar",
+  markReady: "Pronto",
+  notifyPickup: "Avisar",
+};
+
+function OrderCard({ order, raw, onPress, onLongPress, onAction, onDelete }) {
+  const status = getStatusColors(order.statusCode ?? order.status);
+  const primary = raw ? nextActions(raw).find((action) => action.primary) : null;
   const actions = [];
-  if (onToggleStatus) {
-    actions.push(
-      completed
-        ? { label: "Reabrir", icon: "refresh", color: colors.warning, onPress: () => onToggleStatus(order) }
-        : { label: "Concluir", icon: "checkCircle", color: colors.success, onPress: () => onToggleStatus(order) },
-    );
+  if (primary && onAction) {
+    actions.push({
+      label: SWIPE_LABELS[primary.key] ?? primary.label,
+      icon: primary.icon,
+      color: status.color,
+      onPress: () => onAction(primary.key, raw),
+    });
   }
   if (onDelete) actions.push({ label: "Excluir", icon: "trash", color: colors.danger, onPress: () => onDelete(order) });
 
@@ -48,7 +56,11 @@ function OrderCard({ order, onPress, onLongPress, onToggleStatus, onDelete }) {
             <Text numberOfLines={1} tone="muted" variant="subhead">
               {order.device}
             </Text>
-            {order.date ? (
+            {order.hint ? (
+              <Text numberOfLines={1} style={{ color: status.color }} variant="footnote" weight="600">
+                {order.hint}
+              </Text>
+            ) : order.date ? (
               <Text tone="muted" variant="footnote">
                 Recebido em {order.date}
               </Text>

@@ -1,8 +1,8 @@
-import axios from "axios";
+import { CanceledError, create, isCancel } from "axios";
 import Constants from "expo-constants";
 import { fetch as expoFetch } from "expo/fetch";
 import { Platform } from "react-native";
-import { clearAuth, getRefreshToken, getToken, saveTokens } from "../utils/auth";
+import { clearAuth, getRefreshToken, getToken, getUserData, saveTokens } from "../utils/auth";
 import { ApiError, UNAUTHORIZED_MESSAGE } from "./apiError";
 import { resolveApiBaseURL } from "./apiHost";
 
@@ -19,15 +19,20 @@ export function getApiBaseURL() {
 
 const baseURL = getApiBaseURL();
 
-export const apiClient = axios.create({
+export const apiClient = create({
   baseURL,
   timeout: 15000,
 });
 
-const refreshClient = axios.create({
+const refreshClient = create({
   baseURL,
   timeout: 15000,
 });
+
+let onHttpFailure;
+export function setHttpFailureReporter(reporter) {
+  onHttpFailure = reporter;
+}
 
 let refreshPromise = null;
 let onUnauthorized = null;
@@ -43,6 +48,11 @@ function isPublicAuthRequest(url = "") {
 
 apiClient.interceptors.request.use((config) => {
   if (!isPublicAuthRequest(config.url)) {
+    config.reportHttpFailure ??= onHttpFailure;
+    config.requestUserId = getUserData()?.id;
+    if (config.ticketOwner != null && config.ticketOwner !== config.requestUserId) {
+      throw new CanceledError();
+    }
     const token = getToken();
     if (token) {
       config.headers = config.headers || {};
@@ -61,7 +71,22 @@ apiClient.interceptors.response.use(
   (response) => response,
   async (error) => {
     const original = error.config;
-    if (error.response?.status === 401 && original && !original._retry && !isPublicAuthRequest(original.url)) {
+    if (original && !isCancel(error) && error.response?.status >= 500 && original.baseURL === baseURL) {
+      original.reportHttpFailure?.({
+        userId: original.requestUserId,
+        path: original.url,
+        method: original.method,
+        status: error.response.status,
+        stack: error.stack,
+      });
+    }
+    if (
+      error.response?.status === 401 &&
+      original &&
+      original.ticketOwner == null &&
+      !original._retry &&
+      !isPublicAuthRequest(original.url)
+    ) {
       original._retry = true;
       try {
         await refreshAccessToken();
@@ -106,7 +131,16 @@ function withAuthorization(headers = {}) {
 
 export async function authorizedFetch(path, init = {}) {
   const url = `${getApiBaseURL()}${path}`;
-  const response = await expoFetch(url, { ...init, headers: withAuthorization(init.headers) });
+  const userId = getUserData()?.id;
+  const reporter = onHttpFailure;
+  async function performRequest() {
+    const response = await expoFetch(url, { ...init, headers: withAuthorization(init.headers) });
+    if (response.status >= 500 && reporter) {
+      reporter({ userId, path, method: init.method, status: response.status, stack: new Error().stack });
+    }
+    return response;
+  }
+  const response = await performRequest();
   if (response.status !== 401) return response;
 
   try {
@@ -115,5 +149,5 @@ export async function authorizedFetch(path, init = {}) {
     await expireSession();
     throw new ApiError({ status: 401, code: "UNAUTHORIZED", message: UNAUTHORIZED_MESSAGE });
   }
-  return expoFetch(url, { ...init, headers: withAuthorization(init.headers) });
+  return performRequest();
 }

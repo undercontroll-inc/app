@@ -1,17 +1,8 @@
-import { File } from "expo-file-system";
-import { apiClient, ApiError, authorizedFetch, getErrorMessage, isAbortError, parseApiError } from "../providers/api";
-import { MAX_UPLOAD_BYTES } from "../utils/stockImport";
+import { apiClient, getErrorMessage } from "../providers/api";
+import { postJson, requestAndUpload } from "./directUpload";
+import { createFilePart, guessMimeType } from "./uploadFile";
 
 const UPLOAD_TIMEOUT_MS = 60000;
-
-const EXTENSION_TYPES = {
-  jpg: "image/jpeg",
-  jpeg: "image/jpeg",
-  png: "image/png",
-  webp: "image/webp",
-  pdf: "application/pdf",
-  xml: "application/xml",
-};
 
 const ERROR_MESSAGES = {
   STOCK_IMPORT_UNAVAILABLE: "A leitura automática está indisponível agora. Envie o XML da nota ou tente mais tarde.",
@@ -30,67 +21,25 @@ const INVALID_FILE_MESSAGES = [
 export function stockImportErrorMessage(error) {
   if (error?.code && ERROR_MESSAGES[error.code]) return ERROR_MESSAGES[error.code];
   const message = error?.message || getErrorMessage(error);
-  if (error?.code === "STOCK_IMPORT_INVALID") {
+  if (error?.code === "STOCK_IMPORT_INVALID" || error?.code === "UPLOAD_INVALID") {
     const match = INVALID_FILE_MESSAGES.find(([pattern]) => pattern.test(message));
     return match ? match[1] : "Não foi possível enviar esse arquivo. Tente outro.";
   }
   return message || "Algo deu errado. Tente novamente.";
 }
 
-export function guessMimeType(name, fallback) {
-  if (fallback) return fallback;
-  const extension = String(name ?? "")
-    .split(".")
-    .pop()
-    ?.toLowerCase();
-  return EXTENSION_TYPES[extension] ?? "application/octet-stream";
-}
-
-export function createFilePart(file, { name, mimeType }) {
-  return {
-    name: name || "nota",
-    type: guessMimeType(name, mimeType),
-    bytes: () => file.bytes(),
-  };
-}
-
-function withTimeout(ms) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), ms);
-  return { signal: controller.signal, clear: () => clearTimeout(timer) };
-}
-
-function openFile(uri) {
-  const file = new File(uri);
-  if (!file.exists) throw new Error("Não foi possível ler o arquivo selecionado.");
-  if ((file.size ?? 0) <= 0) throw new Error("O arquivo está vazio. Tente novamente.");
-  if (file.size > MAX_UPLOAD_BYTES) throw new Error("O arquivo passa de 10 MB. Tire uma foto com menos resolução.");
-  return file;
-}
+export { createFilePart, guessMimeType };
 
 class StockImportService {
   async upload({ uri, name, mimeType }) {
-    const file = openFile(uri);
-    const form = new FormData();
-    form.append("file", createFilePart(file, { name, mimeType }));
-
-    const timeout = withTimeout(UPLOAD_TIMEOUT_MS);
-    try {
-      const response = await authorizedFetch("/stock-imports", {
-        method: "POST",
-        headers: { Accept: "application/json" },
-        body: form,
-        signal: timeout.signal,
-      });
-      const text = await response.text();
-      if (!response.ok) throw new ApiError(parseApiError(response.status, text));
-      return JSON.parse(text);
-    } catch (error) {
-      if (isAbortError(error)) throw new Error("O envio demorou demais. Verifique sua conexão e tente de novo.");
-      throw error;
-    } finally {
-      timeout.clear();
-    }
+    const uploadId = await requestAndUpload("/stock-imports/uploads", {
+      uri,
+      name,
+      mimeType,
+      fields: { fileName: name || null },
+      timeoutMs: UPLOAD_TIMEOUT_MS,
+    });
+    return postJson("/stock-imports", { uploadId });
   }
 
   async get(importId, { signal } = {}) {

@@ -1,6 +1,7 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { demandService } from "../../services/DemandService";
 import { orderService } from "../../services/OrderService";
+import { normalizeError } from "../../providers/apiError";
 import { queryKeys } from "./keys";
 
 const PAGE_SIZE = 50;
@@ -69,23 +70,86 @@ export function useSaveOrder() {
   });
 }
 
-export function useUpdateOrderStatus() {
+function optimisticStatus(queryClient, orderId, patch) {
+  return (async () => {
+    await queryClient.cancelQueries({ queryKey: queryKeys.orders.all });
+    const snapshots = queryClient.getQueriesData({ queryKey: queryKeys.orders.all });
+    queryClient.setQueriesData({ queryKey: queryKeys.orders.all }, (current) =>
+      updateOrderInCache(current, orderId, patch),
+    );
+    return { snapshots };
+  })();
+}
+
+function rollback(queryClient) {
+  return (_error, _variables, context) => {
+    context?.snapshots?.forEach(([key, data]) => queryClient.setQueryData(key, data));
+  };
+}
+
+function withNormalizedError(fn) {
+  return async (...args) => {
+    try {
+      return await fn(...args);
+    } catch (error) {
+      throw normalizeError(error);
+    }
+  };
+}
+
+export function useOrderTransition() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ orderId, status }) => orderService.update(orderId, { status }),
-    onMutate: async ({ orderId, status }) => {
-      await queryClient.cancelQueries({ queryKey: queryKeys.orders.all });
-      const snapshots = queryClient.getQueriesData({ queryKey: queryKeys.orders.all });
-      queryClient.setQueriesData({ queryKey: queryKeys.orders.all }, (current) =>
-        updateOrderInCache(current, orderId, { status }),
-      );
-      return { snapshots };
-    },
-    onError: (_error, _variables, context) => {
-      context?.snapshots?.forEach(([key, data]) => queryClient.setQueryData(key, data));
-    },
+    mutationFn: withNormalizedError(({ orderId, to, outcome, note }) =>
+      orderService.transition(orderId, { to, outcome, note }),
+    ),
+    onMutate: ({ orderId, to, outcome }) =>
+      optimisticStatus(queryClient, orderId, { status: to, ...(outcome ? { outcome } : {}) }),
+    onError: rollback(queryClient),
     onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.orders.all }),
   });
+}
+
+export function useSendBudget() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: withNormalizedError((orderId) => orderService.sendBudget(orderId)),
+    onMutate: (orderId) =>
+      optimisticStatus(queryClient, orderId, { status: "AWAITING_APPROVAL", budgetSentAt: new Date().toISOString() }),
+    onError: rollback(queryClient),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.orders.all }),
+  });
+}
+
+export function useBudgetDecision() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: withNormalizedError(({ orderId, decision, note }) =>
+      orderService.decideBudget(orderId, { decision, note }),
+    ),
+    onMutate: ({ orderId, decision }) =>
+      optimisticStatus(
+        queryClient,
+        orderId,
+        decision === "APPROVED"
+          ? { status: "IN_REPAIR", approvalDecision: "APPROVED" }
+          : { status: "READY_FOR_PICKUP", outcome: "NOT_REPAIRED", approvalDecision: "DECLINED" },
+      ),
+    onError: rollback(queryClient),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.orders.all }),
+  });
+}
+
+export function useTrackingLink() {
+  return useMutation({ mutationFn: withNormalizedError((orderId) => orderService.trackingLink(orderId)) });
+}
+
+export function useOrderLookup() {
+  return useMutation({ mutationFn: withNormalizedError((token) => orderService.lookup(token)) });
+}
+
+export function useLabelReading() {
+  return useMutation({ mutationFn: withNormalizedError((file) => orderService.readLabel(file)) });
 }
 
 export function useDeleteOrder() {

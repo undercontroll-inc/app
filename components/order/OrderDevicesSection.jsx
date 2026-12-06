@@ -2,11 +2,9 @@ import { Pressable, StyleSheet, View } from "react-native";
 import Icon from "../ui/Icon";
 import Text from "../ui/Text";
 import { FormButtonRow, FormSection, FormSegmentedRow, FormTextRow, FormValueRow } from "../ui/FormRows";
-import { deviceSummary } from "../../utils/orderForm";
+import { VOLTAGE_OPTIONS, deviceSummary } from "../../utils/orderForm";
 import { formatCurrency } from "../../utils/orders";
 import { colors } from "../../theme";
-
-const VOLTAGES = ["127V", "220V"];
 
 function CollapseToggle({ collapsed, onPress }) {
   return (
@@ -26,7 +24,17 @@ function CollapseToggle({ collapsed, onPress }) {
   );
 }
 
-export default function OrderDevicesSection({ devices, collapsed, laborTotal, onAdd, onRemove, onToggle, onChange }) {
+export default function OrderDevicesSection({
+  devices,
+  collapsed,
+  laborTotal,
+  onAdd,
+  onRemove,
+  onToggle,
+  onChange,
+  onReadLabel,
+  readingKey,
+}) {
   return (
     <View style={styles.root}>
       {devices.map((device) => {
@@ -42,6 +50,23 @@ export default function OrderDevicesSection({ devices, collapsed, laborTotal, on
               <FormValueRow label="Mão de obra" value={formatCurrency(device.labor)} />
             ) : (
               [
+                onReadLabel ? (
+                  <FormButtonRow
+                    icon={readingKey === device.key ? "clock" : "camera"}
+                    key="label"
+                    label={readingKey === device.key ? "Lendo a etiqueta…" : "Fotografar etiqueta e preencher"}
+                    onPress={() => (readingKey ? null : onReadLabel(device.key))}
+                    testID="order-read-label"
+                  />
+                ) : null,
+                device.aiFilled ? (
+                  <View key="ai" style={styles.aiNote}>
+                    <Icon color={colors.orange} name="sparkles" size={14} />
+                    <Text style={styles.aiText} tone="accent" variant="footnote" weight="600">
+                      Preenchido pela IA a partir da etiqueta. Confira os dados.
+                    </Text>
+                  </View>
+                ) : null,
                 <FormTextRow
                   key="appliance"
                   label="Aparelho"
@@ -68,7 +93,9 @@ export default function OrderDevicesSection({ devices, collapsed, laborTotal, on
                   label="Voltagem"
                   onChange={(value) => onChange(device.key, "voltage", value)}
                   options={
-                    VOLTAGES.includes(device.voltage) || !device.voltage ? VOLTAGES : [...VOLTAGES, device.voltage]
+                    VOLTAGE_OPTIONS.includes(device.voltage) || !device.voltage
+                      ? VOLTAGE_OPTIONS
+                      : [...VOLTAGE_OPTIONS, device.voltage]
                   }
                   value={device.voltage}
                 />,
@@ -112,4 +139,13 @@ export default function OrderDevicesSection({ devices, collapsed, laborTotal, on
 const styles = StyleSheet.create({
   root: { gap: 20 },
   toggle: { alignItems: "center", flexDirection: "row", gap: 4, minHeight: 32 },
+  aiNote: {
+    alignItems: "center",
+    backgroundColor: colors.orangeSoft,
+    flexDirection: "row",
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+  },
+  aiText: { flex: 1 },
 });
