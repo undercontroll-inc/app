@@ -5,6 +5,7 @@ export const queryKeys = {
     infinite: () => ["orders", "infinite"],
     detail: (orderId) => ["orders", "detail", String(orderId)],
     demands: (orderId) => ["orders", "demands", String(orderId)],
+    photos: (orderId) => ["orders", "photos", String(orderId)],
   },
   customers: {
     all: ["customers"],
@@ -15,11 +16,6 @@ export const queryKeys = {
     all: ["components"],
     list: () => ["components", "list"],
     detail: (componentId) => ["components", "detail", String(componentId)],
-  },
-  stockImports: {
-    all: ["stockImports"],
-    list: (status) => ["stockImports", "list", status ?? "all"],
-    detail: (importId) => ["stockImports", "detail", String(importId)],
   },
   chatSuggestions: ["chat", "suggestions"],
   chat: {

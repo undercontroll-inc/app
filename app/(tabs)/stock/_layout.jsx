@@ -15,7 +15,6 @@ export default function StockLayout() {
       />
       <Stack.Screen name="new" options={{ ...modalScreenOptions, title: "Novo item" }} />
       <Stack.Screen name="[id]" options={{ ...modalScreenOptions, title: "Editar item" }} />
-      <Stack.Screen name="import" options={{ headerShown: false, presentation: "modal" }} />
     </Stack>
   );
 }

@@ -51,6 +51,12 @@ describe("api refresh", () => {
     expect(getToken()).toBe("fresh-access");
   });
 
+  it("preserves credentials when the refresh service is temporarily unavailable", async () => {
+    refreshResponses = [{ status: 503, data: {} }];
+    await expect(apiClient.get("/orders")).rejects.toMatchObject({ response: { status: 503 } });
+    expect(getToken()).toBe("stale-access");
+  });
+
   it("expires the session when the refresh fails", async () => {
     const onUnauthorized = jest.fn();
     setOnUnauthorized(onUnauthorized);

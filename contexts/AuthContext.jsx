@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { router } from "expo-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { clearPersistedCache } from "../providers/queryClient";
+import { unregisterPushToken } from "../utils/push";
 import { setOnUnauthorized } from "../providers/api";
 import { authService } from "../services/AuthService";
 import { clearAuth, hydrateAuth, saveTokens, saveUserData } from "../utils/auth";
@@ -45,6 +46,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   const logout = useCallback(async () => {
+    await unregisterPushToken().catch(() => {});
     await Promise.all([clearAuth(), clearPersistedCache()]);
     queryClient.clear();
     setUser(null);

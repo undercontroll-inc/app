@@ -1,5 +1,8 @@
-import { ORDER_STATUS_LABEL, formatDateBR } from "./orders";
+import { normalizeStatus, formatDateBR } from "./orders";
 import { parseNumber } from "./orderPayload";
+import { voltageToForm } from "./voltage";
+
+export { VOLTAGE_OPTIONS, voltageToApi, voltageToForm } from "./voltage";
 
 let deviceSeq = 0;
 
@@ -25,7 +28,7 @@ export function todayBR(offsetDays = 0) {
 export function createEmptyOrderForm() {
   return {
     client: null,
-    status: "Pendente",
+    status: "RECEIVED",
     note: "",
     technicalNote: "",
     devices: [emptyDevice()],
@@ -44,8 +47,8 @@ export function orderToForm(order, demands = []) {
     appliance: item.type || "",
     brand: item.brand || "",
     model: item.model || "",
-    voltage: item.volt || "127V",
-    serial: item.series || "",
+    voltage: voltageToForm(item.voltage ?? item.volt),
+    serial: item.serial ?? item.series ?? "",
     labor: item.laborValue ?? 0,
   }));
   const quantityByComponent = Object.fromEntries(
@@ -54,7 +57,7 @@ export function orderToForm(order, demands = []) {
 
   return {
     client: order.user ?? null,
-    status: ORDER_STATUS_LABEL[order.status] || "Pendente",
+    status: normalizeStatus(order.status),
     note: order.customerDescription || "",
     technicalNote: order.technicalDescription || "",
     devices: devices.length ? devices : [emptyDevice()],
@@ -62,7 +65,7 @@ export function orderToForm(order, demands = []) {
       key: `part-${part.id}`,
       componentId: part.id,
       name: part.item || part.description || "",
-      quantity: Number(quantityByComponent[String(part.id)] ?? 1),
+      quantity: Number(part.demandQuantity ?? quantityByComponent[String(part.id)] ?? 1),
       price: part.price ?? 0,
     })),
     warranty: "90 dias",

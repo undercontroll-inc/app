@@ -15,6 +15,7 @@ export default function OrdersLayout() {
       />
       <Stack.Screen name="new" options={{ ...modalScreenOptions, title: "Nova ordem" }} />
       <Stack.Screen name="[id]" options={{ ...modalScreenOptions, title: "Editar ordem" }} />
+      <Stack.Screen name="scan" options={{ presentation: "fullScreenModal", title: "Ler etiqueta" }} />
       <Stack.Screen
         name="voice-note"
         options={{

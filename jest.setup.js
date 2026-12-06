@@ -28,9 +28,6 @@ jest.mock("expo-image-picker", () => ({
   launchCameraAsync: jest.fn(async () => ({ canceled: true, assets: null })),
   launchImageLibraryAsync: jest.fn(async () => ({ canceled: true, assets: null })),
 }));
-jest.mock("expo-document-picker", () => ({
-  getDocumentAsync: jest.fn(async () => ({ canceled: true, assets: null })),
-}));
 jest.mock("expo-symbols", () => ({ SymbolView: ({ fallback }) => fallback ?? null }));
 jest.mock("react-native-reanimated", () => {
   const { Text, View } = jest.requireActual("react-native");
@@ -82,3 +79,15 @@ jest.mock("expo-glass-effect", () => {
   };
 });
 jest.mock("expo-clipboard", () => ({ setStringAsync: jest.fn(async () => true) }));
+jest.mock("expo-notifications", () => ({
+  setNotificationHandler: jest.fn(),
+  setNotificationChannelAsync: jest.fn(async () => {}),
+  getPermissionsAsync: jest.fn(async () => ({ status: "granted" })),
+  requestPermissionsAsync: jest.fn(async () => ({ status: "granted" })),
+  getExpoPushTokenAsync: jest.fn(async () => ({ data: "ExponentPushToken[test-token]" })),
+  addNotificationReceivedListener: jest.fn(() => ({ remove: jest.fn() })),
+  useLastNotificationResponse: jest.fn(() => null),
+  AndroidImportance: { HIGH: 4 },
+  DEFAULT_ACTION_IDENTIFIER: "expo.modules.notifications.actions.DEFAULT",
+}));
+jest.mock("expo-device", () => ({ isDevice: true, deviceName: "iPhone de teste" }));

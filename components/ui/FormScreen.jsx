@@ -21,6 +21,7 @@ export default function FormScreen({
   footerNote,
   children,
   scrollRef,
+  headerOptions,
 }) {
   const insets = useSafeAreaInsets();
   return (
@@ -29,6 +30,7 @@ export default function FormScreen({
         options={{
           ...(title ? { title } : {}),
           ...(onCancel ? headerButtonOptions({ label: cancelLabel, onPress: onCancel }) : {}),
+          ...(headerOptions ?? {}),
         }}
       />
       {loading || loadError ? (

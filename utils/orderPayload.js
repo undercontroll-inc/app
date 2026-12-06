@@ -1,4 +1,4 @@
-import { ORDER_STATUS_API } from "./orders";
+import { voltageToApi } from "./voltage";
 
 export function parseNumber(value) {
   if (typeof value === "number") return value;
@@ -29,7 +29,7 @@ export function buildCreateOrderPayload(form) {
       type: device.appliance,
       brand: device.brand,
       model: device.model,
-      voltage: device.voltage,
+      voltage: voltageToApi(device.voltage),
       serial: device.serial,
       laborValue: parseNumber(device.labor),
     })),
@@ -39,7 +39,6 @@ export function buildCreateOrderPayload(form) {
     deadline: form.deadline,
     customerDescription: form.note,
     technicalDescription: form.technicalNote,
-    status: "PENDING",
     returnGuarantee: Boolean(form.warranty),
     fabricGuarantee: false,
   };
@@ -47,14 +46,13 @@ export function buildCreateOrderPayload(form) {
 
 export function buildUpdateOrderPayload(form) {
   return {
-    status: ORDER_STATUS_API[form.status] || "PENDING",
     appliances: validDevices(form.devices).map((device) => ({
       id: device.id,
       type: device.appliance,
       brand: device.brand,
       model: device.model,
-      volt: device.voltage,
-      series: device.serial,
+      voltage: voltageToApi(device.voltage),
+      serial: device.serial,
       laborValue: parseNumber(device.labor),
     })),
     parts: toPartsPayload(form.parts),

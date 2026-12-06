@@ -10,7 +10,7 @@ export const PeriodFilter = {
 
 export const StatusFilter = {
   ONGOING: "ONGOING",
-  COMPLETED: "COMPLETED",
+  READY: "READY",
   DELIVERED: "DELIVERED",
   ALL: "ALL",
 };

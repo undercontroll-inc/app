@@ -90,7 +90,7 @@ export default function StockScreen() {
             icon="box"
             loading={componentsQuery.isPending}
             loadingText="Carregando estoque..."
-            message={search ? "Tente buscar por outro nome." : "Importe uma nota ou cadastre o primeiro item."}
+            message={search ? "Tente buscar por outro nome." : "Cadastre o primeiro item."}
             onRetry={refetch}
             title="Nenhum item encontrado"
           />
@@ -110,22 +110,7 @@ export default function StockScreen() {
         renderItem={renderItem}
       />
       <GlassFab
-        actions={[
-          {
-            label: "Importar nota fiscal",
-            description: "A IA lê os itens para você",
-            icon: "sparkles",
-            onPress: () => router.push("/stock/import"),
-            testID: "stock-import",
-          },
-          {
-            label: "Cadastrar manualmente",
-            description: "Adicionar um item por vez",
-            icon: "compose",
-            onPress: () => router.push("/stock/new"),
-            testID: "stock-new",
-          },
-        ]}
+        onPress={() => router.push("/stock/new")}
         label="Adicionar"
         testID="stock-add"
       />

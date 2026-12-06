@@ -2,6 +2,7 @@ import { DefaultTheme, ThemeProvider } from "expo-router";
 import { NativeTabs } from "expo-router/unstable-native-tabs";
 import { colors } from "../../theme";
 import { TabBarVisibilityProvider, useTabBarVisibility } from "../../contexts/TabBarVisibilityContext";
+import usePushNotifications from "../../hooks/usePushNotifications";
 
 export const unstable_settings = {
   initialRouteName: "orders",
@@ -21,6 +22,7 @@ const theme = {
 
 function NativeTabsLayout() {
   const { hidden } = useTabBarVisibility();
+  usePushNotifications();
 
   return (
     <NativeTabs

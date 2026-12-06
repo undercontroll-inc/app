@@ -7,9 +7,10 @@ export function telUrl(phone) {
   return digits ? `tel:${digits}` : null;
 }
 
-export function whatsappUrl(phone) {
+export function whatsappUrl(phone, text) {
   const digits = phoneDigits(phone);
   if (!digits) return null;
   const withCountry = digits.length <= 11 ? `55${digits}` : digits;
-  return `https://wa.me/${withCountry}`;
+  const query = text ? `?text=${encodeURIComponent(text)}` : "";
+  return `https://wa.me/${withCountry}${query}`;
 }

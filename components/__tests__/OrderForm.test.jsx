@@ -54,9 +54,8 @@ describe("OrderForm", () => {
 
     await waitFor(() => expect(orderService.update).toHaveBeenCalledTimes(1));
     expect(orderService.update).toHaveBeenCalledWith("101", {
-      status: "PENDING",
       appliances: [
-        { id: 1, type: "Geladeira", brand: "Consul", model: "CRM56", volt: "220V", series: "GL-1", laborValue: 180 },
+        { id: 1, type: "Geladeira", brand: "Consul", model: "CRM56", voltage: "220V", serial: "GL-1", laborValue: 180 },
       ],
       parts: [{ componentId: 10, quantity: 2 }],
       customerDescription: "Não gela",
