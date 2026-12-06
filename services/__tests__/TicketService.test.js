@@ -89,3 +89,18 @@ test("groups occurrences for five minutes per user and rejects reports from stal
     clock.mockRestore();
   }
 });
+
+test("sends a sanitized synthetic stack only in development", async () => {
+  const { sendDevelopmentStackTrace } = require("../TicketService");
+  expect(() => sendDevelopmentStackTrace("dev-id")).toThrow();
+  expect(post).not.toHaveBeenCalled();
+  global.__DEV__ = true;
+  await sendDevelopmentStackTrace("dev-id");
+  expect(post.mock.calls[0][1]).toMatchObject({
+    origin: "AUTOMATIC",
+    clientReportId: "dev-id",
+    screenOpened: "/report-problem",
+    stackTrace: expect.stringMatching(/\S/),
+  });
+  expect(post.mock.calls[0][1].stackTrace).not.toMatch(/[\\/]/);
+});

@@ -56,6 +56,18 @@ function stackFrames(stack) {
     .join("\n");
 }
 
+export function sendDevelopmentStackTrace(clientReportId) {
+  if (!__DEV__) throw new Error("Simulação disponível apenas em desenvolvimento.");
+  const error = new Error("Simulação de stack trace");
+  return sendTicket({
+    origin: "AUTOMATIC",
+    clientReportId,
+    screenOpened: "/report-problem",
+    content: "[DEV] Simulação de erro com stack trace",
+    stackTrace: stackFrames(error.stack) || "sendDevelopmentStackTrace",
+  });
+}
+
 async function reportAutomatic(userId, screenOpened, content, stackTrace, signature) {
   if (__DEV__ || userId == null || userId !== getUserData()?.id || !getToken()) return;
   const now = Date.now();

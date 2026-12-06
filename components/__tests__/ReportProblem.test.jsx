@@ -43,3 +43,24 @@ test("explains the contact requirement returned by the core in Portuguese", asyn
     screen.getByText("Sua conta precisa ter um e-mail ou telefone cadastrado para abrir um chamado."),
   ).toBeTruthy();
 });
+
+test("development simulation sends a trace without a manual description and shows its receipt", async () => {
+  const { sendDevelopmentStackTrace } = require("../../services/TicketService");
+  sendDevelopmentStackTrace.mockResolvedValueOnce({ id: "dev-ticket" });
+  newReportId.mockReturnValue("dev-id");
+  await render(<ReportProblem />);
+  await fireEvent.press(screen.getByRole("button", { name: "DEV · Simular erro e enviar stack trace" }));
+  expect(sendDevelopmentStackTrace).toHaveBeenCalledWith("dev-id");
+  expect(screen.getByText("Protocolo: dev-ticket")).toBeTruthy();
+});
+
+test("release builds hide the simulation control", async () => {
+  const dev = global.__DEV__;
+  try {
+    global.__DEV__ = false;
+    await render(<ReportProblem />);
+    expect(screen.queryByText("DEV · Simular erro e enviar stack trace")).toBeNull();
+  } finally {
+    global.__DEV__ = dev;
+  }
+});

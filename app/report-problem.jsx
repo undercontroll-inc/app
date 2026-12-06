@@ -6,7 +6,7 @@ import Field from "../components/ui/Field";
 import FormScreen from "../components/ui/FormScreen";
 import Text from "../components/ui/Text";
 import { normalizeError } from "../providers/apiError";
-import { newReportId, sendTicket } from "../services/TicketService";
+import { newReportId, sendDevelopmentStackTrace, sendTicket } from "../services/TicketService";
 
 export default function ReportProblem() {
   const { isAuthenticated } = useAuth();
@@ -17,6 +17,8 @@ export default function ReportProblem() {
   const [feedback, setFeedback] = useState("");
   const [sending, setSending] = useState(false);
   const [awaitingConfirmation, setAwaitingConfirmation] = useState(false);
+  const [simulating, setSimulating] = useState(false);
+  const simulationId = useRef(null);
   const pending = useRef(false);
   const reportId = useRef(null);
 
@@ -25,21 +27,27 @@ export default function ReportProblem() {
     else router.replace("/orders");
   }
 
-  async function submit() {
-    if (pending.current || !content.trim() || receipt) return;
+  async function submit(simulation = false) {
+    if (pending.current || receipt || (simulation ? !__DEV__ : !content.trim())) return;
+    setSimulating(simulation);
     pending.current = true;
     setSending(true);
     setFeedback("");
     try {
-      reportId.current ??= newReportId();
-      setReceipt(
-        await sendTicket({
-          origin: "MANUAL",
-          clientReportId: reportId.current,
-          screenOpened: from,
-          content: content.trim(),
-        }),
-      );
+      if (simulation) {
+        simulationId.current ??= newReportId();
+        setReceipt(await sendDevelopmentStackTrace(simulationId.current));
+      } else {
+        reportId.current ??= newReportId();
+        setReceipt(
+          await sendTicket({
+            origin: "MANUAL",
+            clientReportId: reportId.current,
+            screenOpened: from,
+            content: content.trim(),
+          }),
+        );
+      }
     } catch (error) {
       const { status, message } = normalizeError(error);
       setAwaitingConfirmation(status === 0 || status >= 500);
@@ -65,10 +73,10 @@ export default function ReportProblem() {
           <Button label="Concluir" onPress={close} />
         ) : (
           <Button
-            label={feedback ? "Tentar novamente" : "Enviar chamado"}
-            disabled={!content.trim()}
-            loading={sending}
-            onPress={submit}
+            label={feedback && !simulating ? "Tentar novamente" : "Enviar chamado"}
+            disabled={!content.trim() || (simulating && awaitingConfirmation)}
+            loading={sending && !simulating}
+            onPress={() => submit()}
           />
         )
       }
@@ -76,16 +84,27 @@ export default function ReportProblem() {
       {receipt ? (
         <Text selectable>Protocolo: {receipt.id}</Text>
       ) : (
-        <Field
-          label="O que aconteceu?"
-          accessibilityLabel="O que aconteceu?"
-          multiline
-          maxLength={4000}
-          value={content}
-          editable={!sending && !awaitingConfirmation}
-          onChangeText={setContent}
-          hint="A tela de origem, a versão do app e os dados técnicos do aparelho acompanham o relato."
-        />
+        <>
+          <Field
+            label="O que aconteceu?"
+            accessibilityLabel="O que aconteceu?"
+            multiline
+            maxLength={4000}
+            value={content}
+            editable={!sending && !awaitingConfirmation}
+            onChangeText={setContent}
+            hint="A tela de origem, a versão do app e os dados técnicos do aparelho acompanham o relato."
+          />
+          {__DEV__ && (
+            <Button
+              label="DEV · Simular erro e enviar stack trace"
+              variant="secondary"
+              disabled={sending || (!simulating && awaitingConfirmation)}
+              loading={sending && simulating}
+              onPress={() => submit(true)}
+            />
+          )}
+        </>
       )}
     </FormScreen>
   );
