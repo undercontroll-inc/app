@@ -10,8 +10,8 @@
       "supportsTablet": true,
       "infoPlist": {
         "NSMicrophoneUsageDescription": "A Pelluci usa o microfone para transcrever observações da ordem de serviço.",
-        "NSCameraUsageDescription": "A Pelluci usa a câmera para fotografar aparelhos, ler etiquetas com QR e notas fiscais.",
-        "NSPhotoLibraryUsageDescription": "A Pelluci acessa suas fotos para anexar imagens de aparelhos e notas fiscais."
+        "NSCameraUsageDescription": "A Pelluci usa a câmera para fotografar aparelhos e ler etiquetas com QR.",
+        "NSPhotoLibraryUsageDescription": "A Pelluci acessa suas fotos para anexar fotos às ordens de serviço."
       }
     },
     "android": {
@@ -53,12 +53,11 @@
       [
         "expo-image-picker",
         {
-          "cameraPermission": "A Pelluci usa a câmera para fotografar aparelhos, etiquetas e notas fiscais.",
-          "photosPermission": "A Pelluci acessa suas fotos para anexar imagens de aparelhos e notas fiscais.",
+          "cameraPermission": "A Pelluci usa a câmera para fotografar aparelhos e ler etiquetas com QR.",
+          "photosPermission": "A Pelluci acessa suas fotos para anexar fotos às ordens de serviço.",
           "microphonePermission": false
         }
       ],
-      "expo-document-picker",
       "expo-status-bar",
       [
         "expo-camera",

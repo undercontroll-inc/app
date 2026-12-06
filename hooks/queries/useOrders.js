@@ -148,10 +148,6 @@ export function useOrderLookup() {
   return useMutation({ mutationFn: withNormalizedError((token) => orderService.lookup(token)) });
 }
 
-export function useLabelReading() {
-  return useMutation({ mutationFn: withNormalizedError((file) => orderService.readLabel(file)) });
-}
-
 export function useDeleteOrder() {
   const queryClient = useQueryClient();
   return useMutation({

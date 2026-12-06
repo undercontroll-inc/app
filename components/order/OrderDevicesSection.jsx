@@ -32,8 +32,6 @@ export default function OrderDevicesSection({
   onRemove,
   onToggle,
   onChange,
-  onReadLabel,
-  readingKey,
 }) {
   return (
     <View style={styles.root}>
@@ -50,23 +48,6 @@ export default function OrderDevicesSection({
               <FormValueRow label="Mão de obra" value={formatCurrency(device.labor)} />
             ) : (
               [
-                onReadLabel ? (
-                  <FormButtonRow
-                    icon={readingKey === device.key ? "clock" : "camera"}
-                    key="label"
-                    label={readingKey === device.key ? "Lendo a etiqueta…" : "Fotografar etiqueta e preencher"}
-                    onPress={() => (readingKey ? null : onReadLabel(device.key))}
-                    testID="order-read-label"
-                  />
-                ) : null,
-                device.aiFilled ? (
-                  <View key="ai" style={styles.aiNote}>
-                    <Icon color={colors.orange} name="sparkles" size={14} />
-                    <Text style={styles.aiText} tone="accent" variant="footnote" weight="600">
-                      Preenchido pela IA a partir da etiqueta. Confira os dados.
-                    </Text>
-                  </View>
-                ) : null,
                 <FormTextRow
                   key="appliance"
                   label="Aparelho"
@@ -139,13 +120,4 @@ export default function OrderDevicesSection({
 const styles = StyleSheet.create({
   root: { gap: 20 },
   toggle: { alignItems: "center", flexDirection: "row", gap: 4, minHeight: 32 },
-  aiNote: {
-    alignItems: "center",
-    backgroundColor: colors.orangeSoft,
-    flexDirection: "row",
-    gap: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-  },
-  aiText: { flex: 1 },
 });

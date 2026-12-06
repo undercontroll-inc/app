@@ -6,12 +6,12 @@ import { apiClient } from "../providers/api";
 import { getToken, getUserData } from "../utils/auth";
 
 const screenParts = new Set(
-  "orders clients stock chat dashboard new scan voice-note import analyzing confirm done item review history edit report-problem [id] [importId] [itemKey] [conversationId]".split(
+  "orders clients stock chat dashboard new scan voice-note history edit report-problem [id] [conversationId]".split(
     " ",
   ),
 );
 const endpointParts = new Set(
-  "analytics announcements latest chats conversations messages stream suggestions components dashboard metrics profit-margin average-order-price ongoing-orders average-repair-time charts revenue-evolution customer-type orders-by-status top-appliances top-components insights market jobs orders items demands photos uploads complete transitions budget send decision tracking-link lookup label-reading export stock-imports confirm retry transcriptions users me push-tokens password".split(
+  "analytics announcements latest chats conversations messages stream suggestions components dashboard metrics profit-margin average-order-price ongoing-orders average-repair-time charts revenue-evolution customer-type orders-by-status top-appliances top-components insights market jobs orders items demands photos uploads complete transitions budget send decision tracking-link lookup export transcriptions users me push-tokens password".split(
     " ",
   ),
 );

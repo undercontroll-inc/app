@@ -1,5 +1,4 @@
 import { apiClient } from "../providers/api";
-import { postJson, requestAndUpload } from "./directUpload";
 
 const unwrap = (data) => data?.data ?? data;
 
@@ -65,19 +64,6 @@ class OrderService {
   async lookup(token, { signal } = {}) {
     const response = await apiClient.get("/orders/lookup", { signal, params: { token } });
     return response.data;
-  }
-
-  async readLabel({ uri, name, mimeType }) {
-    const timeoutMessage = "A leitura da etiqueta demorou demais. Preencha os campos ou tente de novo.";
-    const uploadId = await requestAndUpload("/orders/label-reading/uploads", {
-      uri,
-      name,
-      mimeType,
-      fields: { fileName: name || null },
-      timeoutMs: 25000,
-      timeoutMessage,
-    });
-    return postJson("/orders/label-reading", { uploadId }, { timeoutMs: 25000, timeoutMessage });
   }
 
   async exportPdf(orderId) {

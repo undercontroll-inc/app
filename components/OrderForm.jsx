@@ -6,7 +6,7 @@ import Animated, { FadeInUp, FadeOutUp } from "react-native-reanimated";
 import { useComponents } from "../hooks/queries/useComponents";
 import { useCustomers } from "../hooks/queries/useCustomers";
 import { queryKeys } from "../hooks/queries/keys";
-import { useLabelReading, useOrder, useOrderDemands, useSaveOrder } from "../hooks/queries/useOrders";
+import { useOrder, useOrderDemands, useSaveOrder } from "../hooks/queries/useOrders";
 import {
   MAX_ORDER_PHOTOS,
   uploadOrderPhotos,
@@ -21,7 +21,7 @@ import useVoiceNote from "../hooks/useVoiceNote";
 import { getErrorMessage } from "../providers/api";
 import { orderService } from "../services/OrderService";
 import { haptics } from "../utils/haptics";
-import { displayContact, matchesClient, matchesComponent, voltageToForm } from "../utils/orderForm";
+import { displayContact, matchesClient, matchesComponent } from "../utils/orderForm";
 import { formatCurrency, formatUserName } from "../utils/orders";
 import SearchSheet from "./SearchSheet";
 import Button from "./ui/Button";
@@ -65,13 +65,11 @@ export default function OrderForm({ edit, orderId }) {
   const photosQuery = useOrderPhotos(orderId, { enabled: !!edit });
   const uploadPhoto = useUploadOrderPhoto(orderId);
   const deletePhoto = useDeleteOrderPhoto(orderId);
-  const labelReading = useLabelReading();
   const capturePhoto = usePhotoCapture();
   const actions = useOrderActions({ onError: setFeedback });
   const photoMenu = useActionMenu();
   const [pendingPhotos, setPendingPhotos] = useState([]);
   const [uploadingPhotos, setUploadingPhotos] = useState([]);
-  const [readingKey, setReadingKey] = useState(null);
   const [viewing, setViewing] = useState(null);
   const orderForm = useOrderForm({ edit: !!edit, order: orderQuery.data, demands: demandsQuery.data });
   const { form, totals, setField } = orderForm;
@@ -229,49 +227,6 @@ export default function OrderForm({ edit, orderId }) {
     ]);
   }
 
-  async function readLabel(deviceKey) {
-    const file = await capturePhoto({ source: "camera", prefix: "etiqueta" });
-    if (!file) return;
-    setReadingKey(deviceKey);
-    try {
-      const result = await labelReading.mutateAsync(file);
-      const usable = result?.isLabel && Number(result?.confidence ?? 0) >= 0.4;
-      if (!usable) {
-        haptics.warning();
-        Alert.alert(
-          "Não consegui ler a etiqueta",
-          "Tente de novo com mais luz e a etiqueta inteira na foto, ou preencha os campos.",
-        );
-        return;
-      }
-      const fill = {
-        appliance: result.type,
-        brand: result.brand,
-        model: result.model,
-        serial: result.serial,
-        voltage: result.voltage ? voltageToForm(result.voltage) : undefined,
-      };
-      Object.entries(fill).forEach(([field, value]) => {
-        if (value) orderForm.updateDevice(deviceKey, field, value);
-      });
-      orderForm.updateDevice(deviceKey, "aiFilled", true);
-      haptics.success();
-      const labelPhoto = { ...file, kind: "LABEL" };
-      if (!edit)
-        setPendingPhotos((current) => (current.length < MAX_ORDER_PHOTOS ? [...current, labelPhoto] : current));
-      else uploadPhoto.mutate(labelPhoto);
-    } catch (error) {
-      haptics.error();
-      setFeedback(
-        error?.code === "LABEL_READING_UNAVAILABLE"
-          ? "A leitura automática está indisponível agora. Preencha os campos."
-          : getErrorMessage(error),
-      );
-    } finally {
-      setReadingKey(null);
-    }
-  }
-
   function afterCreate(created) {
     const createdOrder = {
       ...created,
@@ -425,9 +380,7 @@ export default function OrderForm({ edit, orderId }) {
               onAdd={addDevice}
               onChange={orderForm.updateDevice}
               onRemove={orderForm.removeDevice}
-              onReadLabel={readLabel}
               onToggle={orderForm.toggleDevice}
-              readingKey={readingKey}
             />
             <OrderPhotosSection
               loading={uploadPhoto.isPending}

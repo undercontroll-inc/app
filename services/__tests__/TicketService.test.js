@@ -60,10 +60,10 @@ test("authorizedFetch returns original response and excludes auth, ticket and ex
 });
 
 test("render failures use component frames, without exception text or concrete routes", () => {
-  const screen = screenTemplate("(tabs)/stock/import/secret/review");
+  const screen = screenTemplate("(tabs)/stock/secret");
   reportRenderFailure(new Error("private-data"), "\n    at Review (/private/secret.js:2:3)", screen);
   const report = post.mock.calls[0][1];
-  expect(report.screenOpened).toBe("/stock/import/:id/review");
+  expect(report.screenOpened).toBe("/stock/:id");
   expect(report.stackTrace).toContain("Review 2:3");
   expect(JSON.stringify(report)).not.toMatch(/private-data|secret/);
 });

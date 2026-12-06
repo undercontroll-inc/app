@@ -3,7 +3,7 @@ import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 const MAX_EDGE = 2400;
 const JPEG_QUALITY = 0.8;
 
-export async function toUploadableJpeg(asset, { prefix = "nota", maxEdge = MAX_EDGE } = {}) {
+export async function toUploadableJpeg(asset, { prefix = "foto", maxEdge = MAX_EDGE } = {}) {
   const context = ImageManipulator.manipulate(asset.uri);
   const width = asset.width ?? 0;
   const height = asset.height ?? 0;

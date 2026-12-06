@@ -1,7 +1,7 @@
 import { useCallback } from "react";
 import { Alert, Linking } from "react-native";
 import * as ImagePicker from "expo-image-picker";
-import { toUploadableJpeg } from "../utils/invoicePhoto";
+import { toUploadableJpeg } from "../utils/uploadPhoto";
 
 const IMAGE_OPTIONS = { mediaTypes: ["images"], quality: 0.85, allowsEditing: false, exif: false };
 

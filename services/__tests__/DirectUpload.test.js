@@ -1,7 +1,6 @@
 import { fetch } from "expo/fetch";
 import { apiClient } from "../../providers/api";
 import { orderPhotoService } from "../OrderPhotoService";
-import { orderService } from "../OrderService";
 
 jest.mock("expo/fetch", () => ({ fetch: jest.fn() }));
 jest.mock("expo-file-system", () => ({
@@ -73,32 +72,5 @@ describe("order photos", () => {
 
     expect(error).toMatchObject({ status: 409, code: "ORDER_PHOTO_LIMIT" });
     expect(fetch).not.toHaveBeenCalled();
-  });
-});
-
-describe("label reading", () => {
-  it("uploads the scan and reads it by uploadId", async () => {
-    const reading = { isLabel: true, brand: "Arno" };
-    post.mockResolvedValueOnce({ data: ticket }).mockResolvedValueOnce({ data: reading });
-
-    const result = await orderService.readLabel({
-      uri: "file:///cache/label.jpg",
-      name: "label.jpg",
-      mimeType: "image/jpeg",
-    });
-
-    expect(result).toEqual(reading);
-    expect(post.mock.calls[0][0]).toBe("/orders/label-reading/uploads");
-    expect(post).toHaveBeenNthCalledWith(2, "/orders/label-reading", { uploadId: ticket.uploadId }, { timeout: 25000 });
-  });
-
-  it("turns an API timeout into the friendly message", async () => {
-    post
-      .mockResolvedValueOnce({ data: ticket })
-      .mockRejectedValueOnce(Object.assign(new Error("timeout of 25000ms exceeded"), { code: "ECONNABORTED" }));
-
-    await expect(
-      orderService.readLabel({ uri: "file:///cache/label.jpg", name: "label.jpg", mimeType: "image/jpeg" }),
-    ).rejects.toThrow("A leitura da etiqueta demorou demais");
   });
 });

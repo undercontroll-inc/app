@@ -28,9 +28,6 @@ jest.mock("expo-image-picker", () => ({
   launchCameraAsync: jest.fn(async () => ({ canceled: true, assets: null })),
   launchImageLibraryAsync: jest.fn(async () => ({ canceled: true, assets: null })),
 }));
-jest.mock("expo-document-picker", () => ({
-  getDocumentAsync: jest.fn(async () => ({ canceled: true, assets: null })),
-}));
 jest.mock("expo-symbols", () => ({ SymbolView: ({ fallback }) => fallback ?? null }));
 jest.mock("react-native-reanimated", () => {
   const { Text, View } = jest.requireActual("react-native");

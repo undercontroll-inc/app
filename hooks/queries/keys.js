@@ -17,11 +17,6 @@ export const queryKeys = {
     list: () => ["components", "list"],
     detail: (componentId) => ["components", "detail", String(componentId)],
   },
-  stockImports: {
-    all: ["stockImports"],
-    list: (status) => ["stockImports", "list", status ?? "all"],
-    detail: (importId) => ["stockImports", "detail", String(importId)],
-  },
   chatSuggestions: ["chat", "suggestions"],
   chat: {
     all: ["chat"],
