@@ -1,3 +1,4 @@
+import { buildCustomerPayload } from "../utils/customerPayload";
 import { useState } from "react";
 import { router } from "expo-router";
 import Button from "./ui/Button";
@@ -54,17 +55,7 @@ export default function ClientForm({ edit = false, clientId }) {
       return;
     }
 
-    const payload = {
-      name: form.name.trim(),
-      lastName: form.lastName.trim(),
-      phone: form.phone.trim(),
-      email: form.email.trim(),
-      cpf: form.cpf.trim(),
-      CEP: form.CEP.trim(),
-      address: [form.address.trim(), form.number.trim()].filter(Boolean).join(", "),
-      hasWhatsApp: form.hasWhatsApp,
-      userType: "CUSTOMER",
-    };
+    const payload = buildCustomerPayload(form);
 
     setFeedback("");
     saveCustomer.mutate(

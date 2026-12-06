@@ -4,6 +4,9 @@ import ConversationScreen from "../../app/(tabs)/chat/[conversationId]";
 import { chatService } from "../../services/ChatService";
 import { renderWithProviders } from "../../test/renderWithProviders";
 
+jest.mock("react-native-marked", () => ({ useMarkdown: (text) => [text] }));
+jest.mock("@shopify/flash-list", () => ({ FlashList: require("react-native").FlatList }));
+
 let mockOptions = {};
 
 jest.mock("expo-router", () => ({
@@ -43,7 +46,13 @@ beforeEach(() => {
     ],
     nextCursor: null,
   });
-  chatService.renameConversation.mockResolvedValue({ conversationId: "c1", title: "Faturamento de outubro" });
+  chatService.renameConversation.mockImplementation(async (conversationId, title) => {
+    chatService.listConversations.mockResolvedValue({
+      items: [{ conversationId, title, preview: "R$", lastMessageAt: new Date().toISOString() }],
+      nextCursor: null,
+    });
+    return { conversationId, title };
+  });
 });
 
 afterAll(() => {

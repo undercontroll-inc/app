@@ -89,12 +89,14 @@ apiClient.interceptors.response.use(
     ) {
       original._retry = true;
       try {
-        await refreshAccessToken();
+        if (original.requestUserId !== getUserData()?.id) throw new CanceledError();
+        if (!getToken() || original.headers?.Authorization === `Bearer ${getToken()}`) await refreshAccessToken();
+        if (original.requestUserId !== getUserData()?.id) throw new CanceledError();
         original.headers = original.headers || {};
         original.headers.Authorization = `Bearer ${getToken()}`;
         return apiClient(original);
-      } catch {
-        await expireSession();
+      } catch (refreshError) {
+        if (refreshError?.status !== 401) throw refreshError;
       }
     }
 
@@ -104,23 +106,32 @@ apiClient.interceptors.response.use(
 
 export async function refreshAccessToken() {
   if (!refreshPromise) {
-    refreshPromise = doRefresh().finally(() => {
-      refreshPromise = null;
-    });
+    const token = getRefreshToken();
+    refreshPromise = doRefresh(token)
+      .catch(async (error) => {
+        if (error?.response?.status === 401 || error?.status === 401) {
+          if (getRefreshToken() === token) await expireSession();
+          throw new ApiError({ status: 401, code: "UNAUTHORIZED", message: UNAUTHORIZED_MESSAGE });
+        }
+        throw error;
+      })
+      .finally(() => {
+        refreshPromise = null;
+      });
   }
   return refreshPromise;
 }
 
-async function doRefresh() {
-  const token = getRefreshToken();
+async function doRefresh(token) {
   if (!token) {
-    throw new Error("Refresh token not present");
+    throw new ApiError({ status: 401, code: "UNAUTHORIZED", message: UNAUTHORIZED_MESSAGE });
   }
   const response = await refreshClient.post("/auth/refresh", { refreshToken: token });
   const { accessToken, refreshToken: nextRefresh } = response.data || {};
   if (!accessToken || !nextRefresh) {
     throw new Error("Invalid refresh payload");
   }
+  if (getRefreshToken() !== token) throw new CanceledError();
   await saveTokens(accessToken, nextRefresh);
 }
 
@@ -140,14 +151,12 @@ export async function authorizedFetch(path, init = {}) {
     }
     return response;
   }
+  const originalToken = getToken();
   const response = await performRequest();
   if (response.status !== 401) return response;
 
-  try {
-    await refreshAccessToken();
-  } catch {
-    await expireSession();
-    throw new ApiError({ status: 401, code: "UNAUTHORIZED", message: UNAUTHORIZED_MESSAGE });
-  }
+  if (userId !== getUserData()?.id) throw new CanceledError();
+  if (!getToken() || originalToken === getToken()) await refreshAccessToken();
+  if (userId !== getUserData()?.id) throw new CanceledError();
   return performRequest();
 }
